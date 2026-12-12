@@ -60,6 +60,16 @@ npm run build
 npm start
 ```
 
+### Docker Production Setup
+```bash
+docker compose up --build -d
+```
+
+### Load & Concurrency Smoke Probe
+```cmd
+node scripts/load_smoke_test.js
+```
+
 Once running:
 - **Root URL**: [http://localhost:5000/](http://localhost:5000/)
 - **Interactive Swagger Docs**: [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
@@ -93,7 +103,7 @@ Backend/
 ├── prisma/
 │   └── schema.prisma       # 41 Verified Models matching live PostgreSQL schema
 ├── backups/                # Disaster recovery SQL dumps
-├── migrations/             # Version-controlled sequential SQL migrations (001 - 011)
+├── migrations/             # Version-controlled sequential SQL migrations (001 - 016)
 ├── docs/                   # Architecture manuals, ER diagrams & audit logs
 ├── tests/                  # Jest integration & unit test suites
 └── src/
@@ -109,19 +119,21 @@ Backend/
     ├── routes/             # Versioned API routes (/api/v1)
     └── modules/            # Domain-driven modular monolith modules
         ├── health/         # System and Database health checks
-        ├── auth/           # Mobile OTP & JWT sessions (Phase 5)
-        ├── users/          # User management
+        ├── auth/           # Mobile OTP, JWT sessions & multi-role switching (Phase 5 & 6B)
+        ├── users/          # User management & addresses
         ├── customers/      # Customer profiles
         ├── partners/       # Partner onboarding & KYC
-        ├── services/       # Service catalog & rate cards
+        ├── vehicles/       # Fleet management & vehicle KYC (Phase 6C)
+        ├── drivers/        # Driver onboarding, invitations, affiliations & shifts (Phase 6D)
+        ├── workers/        # Worker onboarding, KYC policy, invitations, affiliations & availability (Phase 6E)
+        ├── services/       # Service catalog, city rate cards, pricing rules & coupons (Phase 8)
         ├── locations/      # Multi-city & geofences
-        ├── vehicles/       # Fleet management
-        ├── shifting/       # Inventory items & moving labor
-        ├── bookings/       # Booking state machine
-        ├── payments/       # Gateways, refunds & wallets
-        ├── tracking/       # Real-time partner live location
-        ├── notifications/  # Push, SMS & in-app alerts
-        └── admin/          # Admin approvals & audit trail
+        ├── shifting/       # Inventory items, vehicle types & moving catalog (Phase 7 & 8)
+        ├── bookings/       # Booking state machine & atomic dispatch engine (Phase 7 & 9)
+        ├── payments/       # Gateways, idempotent capture, refunds & partner wallets (Phase 11)
+        ├── tracking/       # Real-time availability, GPS telemetry & nearby search (Phase 10)
+        ├── notifications/  # In-app notifications & two-way reviews/ratings (Phase 12)
+        └── admin/          # Admin approvals, configurable KYC rules, queues & audit trail (Phase 6A & 6F)
 ```
 
 ---

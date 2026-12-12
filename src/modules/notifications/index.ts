@@ -1,2 +1,4 @@
-// Module: notifications (Scheduled for subsequent implementation phases)
-export {};
+export * from './notifications.validator';
+export * from './notifications.service';
+export * from './notifications.controller';
+export * from './notifications.routes';

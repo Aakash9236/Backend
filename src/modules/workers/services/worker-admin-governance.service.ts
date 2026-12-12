@@ -1,6 +1,10 @@
 import { prisma } from '../../../config/db.config';
 import { logger } from '../../../config/logger.config';
 import {
+  storageService,
+  IStorageService,
+} from '../../../common/services/storage.service';
+import {
   BadRequestError,
   NotFoundError,
   ForbiddenError,
@@ -30,6 +34,7 @@ import {
   WorkerKycValidationResult,
   WorkerKycPolicyParams,
 } from './worker-kyc.service';
+import { kycConfigService } from '../../admin/services/kyc-config.service';
 import { PaginationOptions, PaginatedResult } from '../workers.types';
 
 // ============================================================================
@@ -169,7 +174,8 @@ export class WorkerAdminGovernanceService {
     private documentRepo: WorkerDocumentRepository = new WorkerDocumentRepository(),
     private skillRepo: WorkerSkillRepository = new WorkerSkillRepository(),
     private availabilityRepo: WorkerAvailabilityRepository = new WorkerAvailabilityRepository(),
-    private kycValidator: WorkerKycValidationService = workerKycValidationService
+    private kycValidator: WorkerKycValidationService = workerKycValidationService,
+    private storage: IStorageService = storageService
   ) {}
 
   /**
@@ -487,6 +493,19 @@ export class WorkerAdminGovernanceService {
       );
       throw new BadRequestError(
         `Worker approval blocked by KYC policy: ${kycResult.reasons.join('; ')}`
+      );
+    }
+
+    // Phase 6F: Enforce live database-configured KYC rules if defined for WORKER
+    const workerDocs = await this.documentRepo.findByWorkerId(workerId);
+    const dbKycResult = await kycConfigService.validateDynamicRulesForEntity(
+      'WORKER',
+      worker.workerType,
+      workerDocs
+    );
+    if (!dbKycResult.isValid) {
+      throw new BadRequestError(
+        `Worker approval blocked by dynamic KYC rule: ${dbKycResult.reasons.join('; ')}`
       );
     }
 
@@ -1136,6 +1155,25 @@ export class WorkerAdminGovernanceService {
       rejectionReason: updated.rejectionReason,
       isActive: updated.isActive,
     };
+  }
+
+  /**
+   * Securely retrieves private worker document binary for administrative KYC verification.
+   */
+  public async getDocumentFileForAdmin(
+    adminUserIdInput: bigint | string,
+    docIdInput: bigint | string,
+    callerRole?: string
+  ): Promise<{ buffer: Buffer; mimeType: string }> {
+    await this.assertAdmin(adminUserIdInput, callerRole);
+    const docId = BigInt(docIdInput);
+    const doc = await this.documentRepo.findById(docId);
+
+    if (!doc) {
+      throw new NotFoundError(`Worker document with ID ${docId.toString()} not found.`);
+    }
+
+    return this.storage.getFile(doc.documentStorageKey);
   }
 }
 

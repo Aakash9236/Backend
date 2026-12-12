@@ -34,6 +34,7 @@ import {
   driverKycValidationService,
   DriverKycValidationService,
 } from './driver-kyc.service';
+import { kycConfigService } from '../../admin/services/kyc-config.service';
 import { DateUtil } from '../../../common/utils/date.util';
 
 // ============================================================================
@@ -500,6 +501,18 @@ export class DriverAdminService {
     if (!kycResult.isValid) {
       throw new BadRequestError(
         `Driver approval gate failed: ${kycResult.reasons.join('; ')}`
+      );
+    }
+
+    const driverDocs = await this.documentRepo.findByDriverId(driverId);
+    const dbKycResult = await kycConfigService.validateDynamicRulesForEntity(
+      'DRIVER',
+      'DEFAULT',
+      driverDocs
+    );
+    if (!dbKycResult.isValid) {
+      throw new BadRequestError(
+        `Driver approval blocked by dynamic KYC rule: ${dbKycResult.reasons.join('; ')}`
       );
     }
 

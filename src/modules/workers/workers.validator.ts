@@ -219,6 +219,16 @@ export type WorkerHeartbeatDto = z.infer<typeof workerHeartbeatSchema>;
 // G. Admin Worker Governance Schemas
 // ============================================================================
 
+export const adminApproveWorkerSchema = z
+  .object({
+    jurisdiction: z.string().trim().max(100).optional(),
+    serviceCategoryCode: z.string().trim().max(50).optional(),
+    serviceCategoryCodes: z.array(z.string().trim().min(1).max(50)).optional(),
+  })
+  .strict();
+
+export type AdminApproveWorkerDto = z.infer<typeof adminApproveWorkerSchema>;
+
 export const adminRejectWorkerSchema = z
   .object({
     reason: z

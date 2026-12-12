@@ -329,6 +329,37 @@ export class WorkerInvitationService {
   }
 
   /**
+   * Retrieves a specific invitation created by the authenticated partner.
+   * Enforces strict cross-partner tenant isolation.
+   */
+  public async getPartnerInvitationById(
+    partnerUserIdInput: bigint | string,
+    invitationIdInput: bigint | string
+  ): Promise<WorkerInvitationResponse> {
+    const partnerUserId = BigInt(partnerUserIdInput);
+    const invitationId = BigInt(invitationIdInput);
+
+    const partner = await prisma.partnerProfile.findUnique({
+      where: { userId: partnerUserId },
+    });
+
+    if (!partner) {
+      throw new ForbiddenError('Partner profile not found.');
+    }
+
+    const invitation = await this.invitationRepo.findById(invitationId);
+    if (!invitation) {
+      throw new NotFoundError(`Worker invitation with ID ${invitationId.toString()} not found.`);
+    }
+
+    if (invitation.partnerId !== partner.id) {
+      throw new ForbiddenError('You do not have permission to access this invitation.');
+    }
+
+    return this.serializeInvitation(invitation, partner.businessName || partner.legalName);
+  }
+
+  /**
    * Lists invitations received for the authenticated worker user.
    */
   public async listWorkerInvitations(

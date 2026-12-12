@@ -59,7 +59,8 @@ model Role {
   description String?    @db.Text
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
-  userRoles   UserRole[]
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
 
   @@map("roles")
 }
@@ -652,17 +653,19 @@ model FareBreakdown {
 }
 
 model BookingAssignment {
-  id               BigInt         @id @default(autoincrement())
-  bookingId        BigInt         @map("booking_id")
-  partnerId        BigInt         @map("partner_id")
-  roleAssigned     String         @default("PRIMARY_PARTNER") @map("role_assigned") @db.VarChar(30)
-  assignmentStatus String         @default("OFFERED") @map("assignment_status") @db.VarChar(30)
-  assignedAt       DateTime       @default(now()) @map("assigned_at") @db.Timestamptz
-  respondedAt      DateTime?      @map("responded_at") @db.Timestamptz
-  rejectionReason  String?        @map("rejection_reason") @db.Text
+  id               BigInt          @id @default(autoincrement())
+  bookingId        BigInt          @map("booking_id")
+  partnerId        BigInt?         @map("partner_id")
+  workerId         BigInt?         @map("worker_id")
+  roleAssigned     String          @default("PRIMARY_PARTNER") @map("role_assigned") @db.VarChar(30)
+  assignmentStatus String          @default("OFFERED") @map("assignment_status") @db.VarChar(30)
+  assignedAt       DateTime        @default(now()) @map("assigned_at") @db.Timestamptz
+  respondedAt      DateTime?       @map("responded_at") @db.Timestamptz
+  rejectionReason  String?         @map("rejection_reason") @db.Text
 
-  booking          Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  partner          PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  booking          Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  partner          PartnerProfile? @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  worker           WorkerProfile?  @relation(fields: [workerId], references: [id], onDelete: Restrict)
 
   @@unique([bookingId, partnerId], map: "uq_booking_partner_assignment")
   @@index([partnerId, assignmentStatus])
@@ -1081,10 +1084,11 @@ model WorkerProfile {
   user             User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   primaryCity      City?                      @relation(fields: [primaryCityId], references: [id], onDelete: SetNull)
   reviewer         User?                      @relation("WorkerProfileReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  documents        WorkerDocument[]
-  skills           WorkerSkill[]
-  affiliations     WorkerPartnerAffiliation[]
-  availability     WorkerAvailability?
+  documents          WorkerDocument[]
+  skills             WorkerSkill[]
+  affiliations       WorkerPartnerAffiliation[]
+  availability       WorkerAvailability?
+  bookingAssignments BookingAssignment[]
 
   @@index([userId])
   @@index([approvalStatus])
@@ -1209,5 +1213,66 @@ model WorkerAvailability {
 
   @@index([isOnline, isBusy])
   @@map("worker_availability")
+}
+
+// ==========================================
+// 5. PHASE 6F - CONFIGURABLE KYC & PERMISSIONS
+// ==========================================
+
+model KycDocumentType {
+  id                 BigInt               @id @default(autoincrement())
+  typeCode           String               @unique @map("type_code") @db.VarChar(60)
+  typeName           String               @map("type_name") @db.VarChar(120)
+  description        String?              @db.Text
+  requiresExpiryDate Boolean              @default(false) @map("requires_expiry_date")
+  isActive           Boolean              @default(true) @map("is_active")
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  rules              KycRequirementRule[]
+
+  @@map("kyc_document_types")
+}
+
+model KycRequirementRule {
+  id             BigInt          @id @default(autoincrement())
+  roleName       String          @map("role_name") @db.VarChar(30)
+  profileType    String          @default("DEFAULT") @map("profile_type") @db.VarChar(60)
+  documentTypeId BigInt          @map("document_type_id")
+  isMandatory    Boolean         @default(true) @map("is_mandatory")
+  validityDays   Int?            @map("validity_days")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  documentType   KycDocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([roleName, profileType, documentTypeId], map: "uq_kyc_rule_role_profile_doc")
+  @@index([roleName, profileType, isActive])
+  @@map("kyc_requirement_rules")
+}
+
+model Permission {
+  id              BigInt           @id @default(autoincrement())
+  permissionCode  String           @unique @map("permission_code") @db.VarChar(100)
+  description     String?          @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           BigInt     @id @default(autoincrement())
+  roleId       BigInt     @map("role_id")
+  permissionId BigInt     @map("permission_id")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId], map: "uq_role_permission")
+  @@map("role_permissions")
 }
 

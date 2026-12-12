@@ -67,6 +67,15 @@ const swaggerDefinition = {
     { name: 'Drivers', description: 'Driver profile onboarding, KYC document uploads, invitations & shifts' },
     { name: 'Fleet Drivers', description: 'Fleet partner driver invitations, affiliations, and shift assignments' },
     { name: 'Admin Drivers', description: 'Administrative driver verification, dossier inspection, and governance' },
+    { name: 'Workers', description: 'Worker profile onboarding, KYC document uploads, skills, invitations, affiliations & availability' },
+    { name: 'Partner Workers', description: 'Partner worker invitations and non-exclusive multi-partner affiliations' },
+    { name: 'Admin Workers', description: 'Administrative worker KYC verification, dossier inspection, and lifecycle governance' },
+    { name: 'Services & Pricing', description: 'Service catalog, city rate cards, pricing rules, coupons & fare estimates' },
+    { name: 'Shifting', description: 'Shifting inventory catalog and commercial vehicle types' },
+    { name: 'Bookings & Dispatch', description: 'Booking creation, lifecycle transitions, partner matching & offer acceptance' },
+    { name: 'Tracking', description: 'Real-time availability, GPS telemetry, breadcrumbs & nearby search' },
+    { name: 'Payments & Wallets', description: 'Payment initiation/capture, refunds & partner wallet ledger' },
+    { name: 'Notifications & Reviews', description: 'In-app notifications and two-way booking ratings/reviews' },
   ],
 };
 

@@ -161,3 +161,48 @@ export const requireActiveCustomer = requireActiveRole(UserRole.CUSTOMER);
 export const requireActivePartner = requireActiveRole(UserRole.PARTNER);
 export const requireActiveDriver = requireActiveRole(UserRole.DRIVER);
 export const requireActiveWorker = requireActiveRole(UserRole.WORKER);
+
+/**
+ * Granular Permission Guard Middleware (Phase 6F)
+ * Verifies that the authenticated user holds at least one role granted any of the required permissions
+ * in `role_permissions`. SUPER_ADMIN automatically bypasses granular checks.
+ */
+export const requirePermission = (...requiredPermissions: string[]) => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        return next(new UnauthorizedError('Authentication required.'));
+      }
+
+      const userRoles = req.user.roles || [];
+      if (userRoles.includes(UserRole.SUPER_ADMIN)) {
+        return next();
+      }
+
+      if (userRoles.length === 0) {
+        return next(
+          new ForbiddenError('Access forbidden: No roles assigned to account.')
+        );
+      }
+
+      const matching = await prisma.rolePermission.findFirst({
+        where: {
+          role: { roleName: { in: userRoles } },
+          permission: { permissionCode: { in: requiredPermissions } },
+        },
+      });
+
+      if (!matching) {
+        return next(
+          new ForbiddenError(
+            `Access forbidden: Missing required permission (${requiredPermissions.join(' or ')}).`
+          )
+        );
+      }
+
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+};

@@ -7,6 +7,7 @@ import {
   vehicleKycValidationService,
   VehicleKycValidationService,
 } from './vehicle-kyc.service';
+import { kycConfigService } from '../../admin/services/kyc-config.service';
 import {
   BadRequestError,
   NotFoundError,
@@ -278,6 +279,17 @@ export class AdminVehicleService {
     if (!kycResult.isValid) {
       throw new BadRequestError(
         `Vehicle approval gate failed: ${kycResult.reasons.join('; ')}`
+      );
+    }
+
+    const dbKycResult = await kycConfigService.validateDynamicRulesForEntity(
+      'VEHICLE',
+      vehicle.vehicleType.typeCode,
+      latestDocs
+    );
+    if (!dbKycResult.isValid) {
+      throw new BadRequestError(
+        `Vehicle approval blocked by dynamic KYC rule: ${dbKycResult.reasons.join('; ')}`
       );
     }
 

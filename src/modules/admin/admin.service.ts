@@ -5,6 +5,7 @@ import {
   kycValidationService,
   KycValidationService,
 } from './services/kyc-validation.service';
+import { databasePartnerKycPolicyProvider } from './services/kyc-config.service';
 import { storageService, IStorageService } from '../../common/services/storage.service';
 import { UserRole } from '../../common/constants';
 
@@ -82,6 +83,22 @@ export class AdminService {
       throw new BadRequestError(
         `Partner approval blocked by KYC policy: ${kycResult.reasons.join('; ')}`
       );
+    }
+
+    // Phase 6F: Also enforce live database-configured KYC requirement rules when active
+    if (this.kycValidator === kycValidationService) {
+      const dbKycValidator = new KycValidationService(databasePartnerKycPolicyProvider);
+      const dbKycResult = await dbKycValidator.validateForApproval(partner, partner.documents || []);
+      if (!dbKycResult.isValid) {
+        logger.warn(
+          `[Admin DB KYC Gate Blocked] Partner ID ${partnerIdStr} cannot be approved: ${dbKycResult.reasons.join(
+            '; '
+          )}`
+        );
+        throw new BadRequestError(
+          `Partner approval blocked by dynamic KYC rule: ${dbKycResult.reasons.join('; ')}`
+        );
+      }
     }
 
     const previousStatus = partner.approvalStatus;

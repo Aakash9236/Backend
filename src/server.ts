@@ -4,9 +4,11 @@ import { logger } from './config/logger.config';
 import { checkDatabaseConnection, disconnectDatabase } from './config/db.config';
 import { initializeRedis, disconnectRedis } from './config/redis.config';
 import { ensureSeedLocations } from './common/utils/seed-locations.util';
+import { initializeSocketGateway, closeSocketGateway } from './modules/tracking/socket.gateway';
 import http from 'http';
 
 const server = http.createServer(app);
+initializeSocketGateway(server);
 
 async function bootstrap() {
   try {
@@ -51,6 +53,7 @@ async function gracefulShutdown(signal: string) {
     logger.info('HTTP server closed.');
 
     // Disconnect resources
+    await closeSocketGateway();
     await disconnectDatabase();
     await disconnectRedis();
 

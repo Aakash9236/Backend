@@ -10,5 +10,9 @@ export * from './services/worker-admin-governance.service';
 export * from './workers.validator';
 export * from './workers.middleware';
 export * from './workers.controller';
+export * from './workers-partner.controller';
+export * from './workers-admin.controller';
 export * from './workers.routes';
+export * from './workers-partner.routes';
+export * from './workers-admin.routes';
 

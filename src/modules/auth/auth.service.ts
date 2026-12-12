@@ -444,8 +444,38 @@ export class AuthService {
         isOperational = false;
       }
     } else if (roleName === UserRole.WORKER) {
-      approvalStatus = 'NOT_ONBOARDED';
-      isOperational = false;
+      const workerProfile = await prisma.workerProfile.findUnique({
+        where: { userId },
+        include: { documents: true },
+      });
+      if (workerProfile) {
+        if (workerProfile.suspendedAt || workerProfile.approvalStatus === 'SUSPENDED') {
+          approvalStatus = 'SUSPENDED';
+          isOperational = false;
+        } else {
+          approvalStatus = workerProfile.approvalStatus;
+          if (
+            workerProfile.approvalStatus === 'APPROVED' &&
+            workerProfile.isActive &&
+            userAccountStatus === 'ACTIVE'
+          ) {
+            const hasExpired = workerProfile.documents.some(
+              (d) => d.verificationStatus === 'VERIFIED' && d.expiryDate && d.expiryDate < new Date()
+            );
+            if (hasExpired) {
+              approvalStatus = 'DOCUMENT_EXPIRED';
+              isOperational = false;
+            } else {
+              isOperational = true;
+            }
+          } else {
+            isOperational = false;
+          }
+        }
+      } else {
+        approvalStatus = 'NOT_ONBOARDED';
+        isOperational = false;
+      }
     } else if (roleName === UserRole.ADMIN || roleName === UserRole.SUPER_ADMIN) {
       approvalStatus = 'ACTIVE';
       isOperational = true;

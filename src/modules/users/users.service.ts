@@ -131,8 +131,22 @@ export class UsersService {
           isOperational = false;
         }
       } else if (ur.role.roleName === 'WORKER') {
-        status = 'NOT_ONBOARDED';
-        isOperational = false;
+        const wp = (user as any).workerProfile;
+        if (wp) {
+          if (wp.suspendedAt || wp.approvalStatus === 'SUSPENDED') {
+            status = 'SUSPENDED';
+            isOperational = false;
+          } else {
+            status = wp.approvalStatus;
+            isOperational =
+              wp.approvalStatus === 'APPROVED' &&
+              wp.isActive &&
+              user.accountStatus === 'ACTIVE';
+          }
+        } else {
+          status = 'NOT_ONBOARDED';
+          isOperational = false;
+        }
       } else if (ur.role.roleName === 'ADMIN' || ur.role.roleName === 'SUPER_ADMIN') {
         status = 'ACTIVE';
         isOperational = true;

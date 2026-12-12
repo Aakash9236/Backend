@@ -1,2 +1,4 @@
-// Module: payments (Scheduled for subsequent implementation phases)
-export {};
+export * from './payments.validator';
+export * from './payments.service';
+export * from './payments.controller';
+export * from './payments.routes';

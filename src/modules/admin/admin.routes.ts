@@ -1,7 +1,15 @@
 import { Router } from 'express';
 import { adminController } from './admin.controller';
-import { requireAuth, requireAdmin, requireSuperAdmin, validateRequest } from '../../common/middlewares';
+import { kycConfigController } from './kyc-config.controller';
+import { requireAuth, requireAdmin, requireSuperAdmin, requirePermission, validateRequest } from '../../common/middlewares';
 import { rejectionReasonSchema, suspensionReasonSchema, assignRoleSchema } from './admin.validator';
+import {
+  createKycDocumentTypeSchema,
+  upsertKycRuleSchema,
+  updateKycRuleSchema,
+  kycRuleFilterQuerySchema,
+  assignPermissionSchema,
+} from './kyc-config.validator';
 
 const router = Router();
 
@@ -362,6 +370,178 @@ router.delete(
   '/users/:id/roles/:roleName',
   requireSuperAdmin,
   adminController.revokeUserRole
+);
+
+// ============================================================================
+// Phase 6F: Configurable KYC Rules, Document Types, Permissions & Queues
+// ============================================================================
+
+/**
+ * @openapi
+ * /api/v1/admin/verification-queues/summary:
+ *   get:
+ *     summary: Unified Admin Verification Queues Summary
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Pending verification counts across Partners, Vehicles, Drivers, and Workers.
+ */
+router.get('/verification-queues/summary', kycConfigController.getVerificationQueuesSummary);
+
+/**
+ * @openapi
+ * /api/v1/admin/kyc-document-types:
+ *   get:
+ *     summary: List KYC Document Types
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of KYC document types.
+ *   post:
+ *     summary: Create Custom KYC Document Type
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: KYC document type created.
+ */
+router.get('/kyc-document-types', kycConfigController.listDocumentTypes);
+
+router.post(
+  '/kyc-document-types',
+  requirePermission('kyc:rules:manage'),
+  validateRequest({ body: createKycDocumentTypeSchema }),
+  kycConfigController.createDocumentType
+);
+
+/**
+ * @openapi
+ * /api/v1/admin/kyc-rules:
+ *   get:
+ *     summary: Inspect Dynamic KYC Requirement Rules
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of KYC requirement rules.
+ *   post:
+ *     summary: Upsert Dynamic KYC Requirement Rule
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: KYC rule saved.
+ */
+router.get(
+  '/kyc-rules',
+  validateRequest({ query: kycRuleFilterQuerySchema }),
+  kycConfigController.listRules
+);
+
+router.post(
+  '/kyc-rules',
+  requirePermission('kyc:rules:manage'),
+  validateRequest({ body: upsertKycRuleSchema }),
+  kycConfigController.upsertRule
+);
+
+/**
+ * @openapi
+ * /api/v1/admin/kyc-rules/{id}:
+ *   patch:
+ *     summary: Update Dynamic KYC Requirement Rule
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: KYC rule updated.
+ *   delete:
+ *     summary: Delete Dynamic KYC Requirement Rule
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: KYC rule deleted.
+ */
+router.patch(
+  '/kyc-rules/:id',
+  requirePermission('kyc:rules:manage'),
+  validateRequest({ body: updateKycRuleSchema }),
+  kycConfigController.updateRule
+);
+
+router.delete('/kyc-rules/:id', requirePermission('kyc:rules:manage'), kycConfigController.deleteRule);
+
+/**
+ * @openapi
+ * /api/v1/admin/permissions:
+ *   get:
+ *     summary: List RBAC Permissions and Role Mappings
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Available RBAC permissions.
+ */
+router.get('/permissions', kycConfigController.listPermissions);
+
+/**
+ * @openapi
+ * /api/v1/admin/roles/{roleId}/permissions:
+ *   post:
+ *     summary: Assign Permission to Role (Super Admin Only)
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: roleId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Permission assigned to role.
+ */
+router.post(
+  '/roles/:roleId/permissions',
+  requireSuperAdmin,
+  validateRequest({ body: assignPermissionSchema }),
+  kycConfigController.assignPermission
 );
 
 export const adminRoutes = router;
