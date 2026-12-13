@@ -325,14 +325,8 @@ export class DispatchService {
     const bookingId = assignment.bookingId;
 
     const accepted = await prisma.$transaction(async (tx) => {
-      const claimOffer = await tx.bookingAssignment.updateMany({
-        where: { id: assignmentId, partnerId: partner.id, assignmentStatus: 'OFFERED' },
-        data: { assignmentStatus: 'ACCEPTED', respondedAt: now },
-      });
-      if (claimOffer.count === 0) {
-        throw new ConflictError('Offer is no longer available.');
-      }
-
+      // Lock the parent booking first across concurrent contenders to prevent deadlocks
+      // between claimOffer and bulk expiration of competing offers.
       const claimBooking = await tx.booking.updateMany({
         where: {
           id: bookingId,
@@ -342,6 +336,14 @@ export class DispatchService {
       });
       if (claimBooking.count === 0) {
         throw new ConflictError('Booking has already been accepted by another provider or cancelled.');
+      }
+
+      const claimOffer = await tx.bookingAssignment.updateMany({
+        where: { id: assignmentId, partnerId: partner.id, assignmentStatus: 'OFFERED' },
+        data: { assignmentStatus: 'ACCEPTED', respondedAt: now },
+      });
+      if (claimOffer.count === 0) {
+        throw new ConflictError('Offer is no longer available.');
       }
 
       await tx.partnerAvailability.upsert({
@@ -445,14 +447,7 @@ export class DispatchService {
     const bookingId = assignment.bookingId;
 
     const accepted = await prisma.$transaction(async (tx) => {
-      const claimOffer = await tx.bookingAssignment.updateMany({
-        where: { id: assignmentId, workerId: worker.id, assignmentStatus: 'OFFERED' },
-        data: { assignmentStatus: 'ACCEPTED', respondedAt: now },
-      });
-      if (claimOffer.count === 0) {
-        throw new ConflictError('Offer is no longer available.');
-      }
-
+      // Lock the parent booking first across concurrent contenders to prevent deadlocks.
       const claimBooking = await tx.booking.updateMany({
         where: {
           id: bookingId,
@@ -462,6 +457,14 @@ export class DispatchService {
       });
       if (claimBooking.count === 0) {
         throw new ConflictError('Booking has already been accepted by another provider or cancelled.');
+      }
+
+      const claimOffer = await tx.bookingAssignment.updateMany({
+        where: { id: assignmentId, workerId: worker.id, assignmentStatus: 'OFFERED' },
+        data: { assignmentStatus: 'ACCEPTED', respondedAt: now },
+      });
+      if (claimOffer.count === 0) {
+        throw new ConflictError('Offer is no longer available.');
       }
 
       // Atomic conditional lock on worker availability
