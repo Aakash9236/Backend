@@ -41,12 +41,14 @@ export class BookingsController {
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
       const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
       const status = req.query.status as string | undefined;
+      const bookingType = req.query.bookingType as string | undefined;
       const result = await this.bService.listBookings(
         req.user!.userId,
         req.user!.activeRole,
         page,
         limit,
-        status
+        status,
+        bookingType
       );
       ApiResponse.success(res, result.items, 'Bookings retrieved successfully', 200, {
         total: result.total,

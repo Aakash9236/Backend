@@ -285,6 +285,16 @@ export class PartnersService {
       documentsCount: p.documents ? p.documents.length : 0,
       skillsCount: p.skills ? p.skills.length : 0,
       serviceAreasCount: p.serviceAreas ? p.serviceAreas.length : 0,
+      availability: p.availability
+        ? {
+            isOnline: p.availability.isOnline,
+            isBusy: p.availability.isBusy,
+            currentBookingId: p.availability.currentBookingId
+              ? p.availability.currentBookingId.toString()
+              : null,
+            lastHeartbeatAt: p.availability.lastHeartbeatAt.toISOString(),
+          }
+        : null,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
     };

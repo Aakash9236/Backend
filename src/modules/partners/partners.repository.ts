@@ -26,6 +26,7 @@ export class PartnersRepository {
         serviceAreas: {
           include: { city: true, area: true },
         },
+        availability: true,
       },
     });
   }
@@ -45,6 +46,7 @@ export class PartnersRepository {
         serviceAreas: {
           include: { city: true, area: true },
         },
+        availability: true,
       },
     });
   }
@@ -127,6 +129,7 @@ export class PartnersRepository {
         documents: true,
         skills: true,
         serviceAreas: true,
+        availability: true,
       },
     });
   }

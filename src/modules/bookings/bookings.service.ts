@@ -505,10 +505,15 @@ export class BookingService {
     activeRole: string | undefined,
     page = 1,
     limit = 20,
-    status?: string
+    status?: string,
+    bookingType?: string
   ) {
     const userId = BigInt(userIdStr);
     const skip = (page - 1) * limit;
+    const baseFilters = {
+      ...(status ? { bookingStatus: status } : {}),
+      ...(bookingType ? { bookingType } : {}),
+    };
 
     let where: any = {};
     if (activeRole === UserRole.PARTNER) {
@@ -516,23 +521,23 @@ export class BookingService {
       if (!partner) throw new ForbiddenError('Partner profile not found.');
       where = {
         assignments: { some: { partnerId: partner.id, assignmentStatus: 'ACCEPTED' } },
-        ...(status ? { bookingStatus: status } : {}),
+        ...baseFilters,
       };
     } else if (activeRole === UserRole.WORKER) {
       const worker = await prisma.workerProfile.findUnique({ where: { userId } });
       if (!worker) throw new ForbiddenError('Worker profile not found.');
       where = {
         assignments: { some: { workerId: worker.id, assignmentStatus: 'ACCEPTED' } },
-        ...(status ? { bookingStatus: status } : {}),
+        ...baseFilters,
       };
     } else if (activeRole === UserRole.ADMIN || activeRole === UserRole.SUPER_ADMIN) {
-      where = status ? { bookingStatus: status } : {};
+      where = { ...baseFilters };
     } else {
       const customer = await prisma.customerProfile.findUnique({ where: { userId } });
       if (!customer) return { items: [], total: 0, page, limit, totalPages: 0 };
       where = {
         customerId: customer.id,
-        ...(status ? { bookingStatus: status } : {}),
+        ...baseFilters,
       };
     }
 
